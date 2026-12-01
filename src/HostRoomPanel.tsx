@@ -42,8 +42,8 @@ export function HostRoomPanel({
           <Radio size={18} />
         </div>
         <div>
-          <strong>统一身份房间</strong>
-          <p>玩家扫码填写名字并选择座位，无需主持人确认。</p>
+          <strong>邀请玩家入座</strong>
+          <p>创建房间后，玩家扫码选择座位，独自查看自己的身份。</p>
         </div>
         <button
           className="primary-button room-create-button"

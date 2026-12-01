@@ -17,6 +17,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Dices,
+  Circle,
+  LayoutGrid,
   ExternalLink,
   Gamepad2,
   Gavel,
@@ -29,13 +31,13 @@ import {
   Send,
   Share2,
   Skull,
-  Sparkles,
   Sun,
   Target,
   Trash2,
-  UserMinus,
   Users,
 } from "lucide-react";
+import { GameSetup } from "./GameSetup";
+import { PlayerInspector } from "./PlayerInspector";
 import { AdminRooms } from "./AdminRooms";
 import { assessChambermaidWake } from "./chambermaid";
 import {
@@ -171,8 +173,8 @@ import type {
 
 const tabs: { id: TabId; label: string; icon: typeof BookOpen }[] = [
   { id: "grimoire", label: "魔典", icon: BookOpen },
-  { id: "day", label: "白天顺序", icon: Sun },
-  { id: "night", label: "夜晚顺序", icon: MoonStar },
+  { id: "day", label: "白天议事", icon: Sun },
+  { id: "night", label: "夜晚行动", icon: MoonStar },
   { id: "messages", label: "玩家消息", icon: MessageSquareText },
   { id: "script", label: "剧本角色", icon: ScrollText },
   { id: "simulation", label: "玩家模拟", icon: Gamepad2 },
@@ -798,8 +800,8 @@ function GameStageToolbar({
   return (
     <div className={`night-stage-toolbar ${className}`.trim()}>
       <div>
-        <p className="eyebrow">GAME STAGE</p>
-        <h2>当前回合</h2>
+        <p className="eyebrow">{state.players.length} 个座位 · {state.players.filter((player) => player.alive).length} 人存活</p>
+        <h2>{scripts.find((script) => script.id === state.scriptId)?.name ?? "魔典"}</h2>
       </div>
       <div className="stage-control" aria-label="回合阶段切换">
         <button
@@ -809,7 +811,7 @@ function GameStageToolbar({
               onUpdate({ ...previousStage, nightIndex: 0 });
             }
           }}
-          disabled={!previousStage}
+          disabled={!previousStage || !state.players.length}
           title={
             previousStageLabel
               ? `返回${previousStageLabel}`
@@ -831,12 +833,13 @@ function GameStageToolbar({
           </span>
         </div>
         <button
-          className="stage-step-button"
+          className="stage-step-button stage-next"
+          disabled={!state.players.length}
           onClick={() => onUpdate({ ...nextStage, nightIndex: 0 })}
           title={`进入${nextStageLabel}`}
           aria-label={`进入${nextStageLabel}`}
         >
-          <ChevronRight size={17} />
+          <span>进入{nextStageLabel}</span><ChevronRight size={17} />
         </button>
       </div>
     </div>
@@ -849,7 +852,7 @@ const sampleRoles = [
   "fortune-teller",
   "monk",
   "ravenkeeper",
-  "butler",
+  "poisoner",
   "imp",
 ];
 
@@ -916,6 +919,8 @@ function GrimoireApp() {
       : saved;
   });
   const [activeTab, setActiveTab] = useState<TabId>("grimoire");
+  const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  const [seatLayout, setSeatLayout] = useState<"grid" | "circle">("grid");
   const [dayWorkspaceView, setDayWorkspaceView] =
     useState<DayWorkspaceView>("private-chats");
   const [toast, setToast] = useState("");
@@ -1463,8 +1468,25 @@ function GrimoireApp() {
       ...newPlayer(index + 1),
       roleId,
     }));
-    update({ players, phase: "夜晚", round: 1, nightIndex: 0 });
+    update({ players, scriptId: "trouble-brewing", phase: "夜晚", round: 1, nightIndex: 0 });
     setToast("已载入 7 人示例局");
+  };
+
+  const prepareGame = (count: number, scriptId: string) => {
+    try {
+      const distribution = distributeRoles(count, scriptId);
+      const players = distribution.roleIds.map((roleId, index) => ({
+        ...newPlayer(index + 1),
+        roleId,
+        drunkRoleId: roleId === "drunk" ? distribution.drunkRoleId
+          : roleId === "marionette" ? distribution.marionetteRoleId
+          : roleId === "lunatic" ? distribution.lunaticRoleId : "",
+      }));
+      update({ players, scriptId, phase: "夜晚", round: 1, nightIndex: 0 });
+      setToast(`已准备 ${count} 个座位并分配角色${distribution.setupNotes.length ? ` · ${distribution.setupNotes.join("、")}` : ""}`);
+    } catch (reason) {
+      setToast(reason instanceof Error ? reason.message : "开局准备失败");
+    }
   };
 
   const assignRoles = () => {
@@ -1588,6 +1610,7 @@ function GrimoireApp() {
   };
 
   const shareGame = async () => {
+    if (!window.confirm("魔典链接包含所有玩家的真实角色，仅适合分享给其他说书人。确认复制？给玩家发送身份请使用共享房间。")) return;
     const url = buildShareUrl(state);
     try {
       await navigator.clipboard.writeText(url);
@@ -2065,23 +2088,27 @@ function GrimoireApp() {
             <span className="status-dot" />
             {room ? `房间 ${room.code}` : "本地模式"}
           </span>
-          <button className="icon-button with-label" onClick={shareGame} aria-label="分享剧本" title="分享剧本">
+          <button className="icon-button with-label" onClick={shareGame} aria-label="分享魔典" title="分享完整魔典给说书人">
             <Share2 size={16} />
-            <span className="share-label">分享剧本</span>
+            <span className="share-label">分享魔典</span>
           </button>
           <button
             className="icon-button danger-button"
             onClick={() => void resetGame()}
-            title="保留玩家并重开"
+            title="保留玩家并重开" aria-label="重开一局"
             disabled={roomBusy}
           >
             <RotateCcw size={16} />
-            <span className="desktop-only">重置</span>
+            <span className="desktop-only">重开一局</span>
           </button>
         </div>
       </header>
 
       <main className="workspace">
+        <GameStageToolbar className="game-overview" state={state} onUpdate={(patch) => {
+          update(patch);
+          if (patch.phase) setActiveTab(patch.phase === "白天" ? "day" : "night");
+        }} />
         <nav className="tab-bar" aria-label="魔典导航">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -2089,6 +2116,7 @@ function GrimoireApp() {
               <button
                 className={activeTab === tab.id ? "tab active" : "tab"}
                 key={tab.id}
+                aria-current={activeTab === tab.id ? "page" : undefined}
                 onClick={() => setActiveTab(tab.id)}
               >
                 <Icon size={17} />
@@ -2110,6 +2138,10 @@ function GrimoireApp() {
           <GrimoirePanel
             state={state}
             aliveCount={aliveCount}
+            selectedPlayerId={selectedPlayerId}
+            onSelectPlayer={setSelectedPlayerId}
+            seatLayout={seatLayout}
+            onSelectLayout={setSeatLayout}
             onUpdatePlayer={updatePlayer}
             onSetPlayerAlive={(playerId, alive) =>
               void handleSetPlayerAlive(playerId, alive)
@@ -2118,6 +2150,7 @@ function GrimoireApp() {
             onAddPlayer={addPlayer}
             onAssignRoles={assignRoles}
             onQuickStart={quickStart}
+            onPrepareGame={prepareGame}
             roomPlayers={roomPlayers}
             nightMessages={nightMessages}
             playerMessages={playerMessages}
@@ -2174,16 +2207,11 @@ function GrimoireApp() {
 
         {activeTab === "day" ? (
           <div className="day-workspace">
-            <GameStageToolbar
-              className="day-stage-toolbar"
-              state={state}
-              onUpdate={update}
-            />
             <div className="day-workspace-toolbar">
               <div className="day-workspace-title">
                 <Sun size={18} />
                 <div>
-                  <strong>白天顺序</strong>
+                  <strong>白天议事</strong>
                   <span>
                     第 {state.phase === "夜晚" ? Math.max(1, state.round - 1) : state.round} 天
                   </span>
@@ -2311,7 +2339,8 @@ function GrimoireApp() {
             <button
               className={activeTab === tab.id ? "mobile-nav-item active" : "mobile-nav-item"}
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              aria-current={activeTab === tab.id ? "page" : undefined}
+                onClick={() => setActiveTab(tab.id)}
             >
               <Icon size={19} />
               <span>{tab.label}</span>
@@ -2328,7 +2357,7 @@ function GrimoireApp() {
           );
         })}
       </nav>
-      {toast ? <div className="toast">{toast}</div> : null}
+      {toast ? <div className="toast" role="status">{toast}</div> : null}
     </div>
   );
 }
@@ -2336,12 +2365,17 @@ function GrimoireApp() {
 function GrimoirePanel({
   state,
   aliveCount,
+  selectedPlayerId,
+  onSelectPlayer,
+  seatLayout,
+  onSelectLayout,
   onUpdatePlayer,
   onSetPlayerAlive,
   onRemovePlayer,
   onAddPlayer,
   onAssignRoles,
   onQuickStart,
+  onPrepareGame,
   roomPlayers,
   nightMessages,
   playerMessages,
@@ -2349,32 +2383,24 @@ function GrimoirePanel({
 }: {
   state: GameState;
   aliveCount: number;
+  selectedPlayerId: string | null;
+  onSelectPlayer: (id: string | null) => void;
+  seatLayout: "grid" | "circle";
+  onSelectLayout: (layout: "grid" | "circle") => void;
   onUpdatePlayer: (id: string, patch: Partial<Player>) => void;
   onSetPlayerAlive: (id: string, alive: boolean) => void;
   onRemovePlayer: (id: string) => void;
   onAddPlayer: () => void;
   onAssignRoles: () => void;
   onQuickStart: () => void;
+  onPrepareGame: (count: number, scriptId: string) => void;
   roomPlayers: PublicRoomPlayer[];
   nightMessages: NightMessage[];
   playerMessages: PlayerMessage[];
   roomPanel: ReactNode;
 }) {
   const scriptRoles = getScriptRoles(state.scriptId);
-  const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(
-    state.players[0]?.id ?? null,
-  );
-
-  useEffect(() => {
-    if (!state.players.length) {
-      setSelectedPlayerId(null);
-      return;
-    }
-    if (!state.players.some((player) => player.id === selectedPlayerId)) {
-      setSelectedPlayerId(state.players[0].id);
-    }
-  }, [selectedPlayerId, state.players]);
-
+  const [editorOpen, setEditorOpen] = useState(false);
   const roomPlayersBySeat = useMemo(
     () => new Map(roomPlayers.map((player) => [player.seat, player])),
     [roomPlayers],
@@ -2495,62 +2521,32 @@ function GrimoirePanel({
 
       <section className="main-panel">
         <div className="panel-heading players-heading">
+          <div className="players-title"><h2>我的魔典</h2><span>{state.players.length ? `${aliveCount} 人存活 / ${state.players.length} 人` : "从这里准备今晚的对局"}</span></div>
           <div className="heading-actions">
-            {state.players.length === 0 ? (
-              <button className="secondary-button" onClick={onQuickStart}>
-                <Sparkles size={15} />
-                载入示例局
-              </button>
-            ) : null}
             {state.players.length > 0 ? (
               <button
                 className="secondary-button assign-roles-button"
                 onClick={onAssignRoles}
-                title="按当前人数随机分配不重复角色"
+                title="自动配角支持 5–15 人"
+                disabled={state.players.length < 5 || state.players.length > 15}
               >
                 <Dices size={16} />
                 一键分配
               </button>
             ) : null}
-            {state.players.length > 0 ? (
-              <button
-                className="secondary-button"
-                onClick={() => {
-                  const lastPlayer = state.players[state.players.length - 1];
-                  if (
-                    window.confirm(
-                      `移除最后一个座位（${formatSeat(lastPlayer.seat)}）？`,
-                    )
-                  ) {
-                    onRemovePlayer(lastPlayer.id);
-                  }
-                }}
-              >
-                <UserMinus size={16} />
-                减少玩家
-              </button>
-            ) : null}
-            <button className="primary-button" onClick={onAddPlayer}>
-              <Plus size={16} />
-              添加玩家
-            </button>
+            {state.players.length > 0 ? <button className="secondary-button" onClick={onAddPlayer} disabled={state.players.length >= 20}>
+              <Plus size={16} />添加座位
+            </button> : null}
           </div>
         </div>
         {state.players.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-glyph"><Users size={30} /></div>
-            <h3>魔典还没有玩家</h3>
-            <p>先添加今晚的座位，或载入一局 7 人示例开始熟悉操作。</p>
-            <div className="empty-actions">
-              <button className="primary-button" onClick={onAddPlayer}><Plus size={16} />添加第一个玩家</button>
-              <button className="secondary-button" onClick={onQuickStart}><Sparkles size={15} />载入示例局</button>
-            </div>
-          </div>
+          <GameSetup scriptId={state.scriptId} onStart={onPrepareGame} onExample={onQuickStart} onAddPlayer={onAddPlayer} />
         ) : (
           <div
             className={[
               "grimoire-workbench",
               "mobile-grid",
+              seatLayout === "grid" ? "seat-grid" : "seat-circle",
               state.players.length > 10 ? "large" : "",
               state.players.length > 15 ? "crowded" : "",
             ]
@@ -2558,6 +2554,13 @@ function GrimoirePanel({
               .join(" ")}
           >
             <div className="table-stage">
+              <div className="seats-toolbar">
+                <span>{state.players.length > 15 ? "超过 15 人，请逐个设置角色" : state.players.length < 5 ? `再添加 ${5 - state.players.length} 人可自动配角` : "选择座位，查看与调整角色"}</span>
+                <div className="seat-layout-toggle" role="group" aria-label="座位视图">
+                  <button aria-label="卡片视图" aria-pressed={seatLayout === "grid"} onClick={() => onSelectLayout("grid")}><LayoutGrid size={16} /></button>
+                  <button aria-label="圆桌视图" aria-pressed={seatLayout === "circle"} onClick={() => onSelectLayout("circle")}><Circle size={16} /></button>
+                </div>
+              </div>
               <div className="grimoire-table">
                 <div className="table-center" aria-hidden="true">
                   <span>{currentStageLabel}</span>
@@ -2687,7 +2690,7 @@ function GrimoirePanel({
                         .join(" ")}
                       style={cardStyle}
                       key={player.id}
-                      onClick={() => setSelectedPlayerId(player.id)}
+                      onClick={() => { onSelectPlayer(player.id); setEditorOpen(true); }}
                       aria-label={`${formatSeat(player.seat)}，${getDisplayName(player)}，${role.name}，${player.alive ? "存活" : "死亡"}${activeStatusMarks.length ? `，当前状态：${activeStatusMarks.map((mark) => mark.label).join("、")}` : ""}${redHerring ? `，${fortuneTellerRedHerringNoteBody}` : ""}${roleStateHistory.length ? `，角色状态：${roleStateHistory.map((entry) => `${entry.stage ?? "阶段未记录"} ${entry.body}`).join("；")}` : ""}${infoPreview ? `，已传达信息：${infoPreview}` : ""}`}
                       aria-pressed={isSelected}
                     >
@@ -2796,7 +2799,7 @@ function GrimoirePanel({
                         </span>
                       ) : null}
                       {!player.alive ? (
-                        <span className="table-dead-mark" aria-hidden="true" />
+                        <><span className="table-dead-mark" aria-hidden="true" /><span className="seat-dead-label">已死亡</span></>
                       ) : null}
                     </button>
                   );
@@ -2805,12 +2808,16 @@ function GrimoirePanel({
             </div>
 
             {selectedPlayer ? (
+              <PlayerInspector open={editorOpen} title={`${formatSeat(selectedPlayer.seat)} · 玩家详情`} onClose={() => setEditorOpen(false)}
+                onPrevious={() => { const index = state.players.findIndex((player) => player.id === selectedPlayer.id); onSelectPlayer(state.players[(index - 1 + state.players.length) % state.players.length].id); }}
+                onNext={() => { const index = state.players.findIndex((player) => player.id === selectedPlayer.id); onSelectPlayer(state.players[(index + 1) % state.players.length].id); }}>
               <PlayerEditor
                 key={selectedPlayer.id}
                 player={selectedPlayer}
                 players={state.players}
                 roleOptions={scriptRoles}
                 displayName={getDisplayName(selectedPlayer)}
+                claimedName={roomPlayersBySeat.get(selectedPlayer.seat)?.is_claimed ? roomPlayersBySeat.get(selectedPlayer.seat)?.name : undefined}
                 stageLabel={currentStageLabel}
                 messages={nightMessages.filter(
                   (message) => message.player_id === selectedPlayer.id,
@@ -2820,8 +2827,9 @@ function GrimoirePanel({
                 )}
                 onUpdate={onUpdatePlayer}
                 onSetAlive={onSetPlayerAlive}
-                onRemove={onRemovePlayer}
+                onRemove={(id) => { setEditorOpen(false); onRemovePlayer(id); }}
               />
+              </PlayerInspector>
             ) : null}
           </div>
         )}
@@ -2835,6 +2843,7 @@ function PlayerEditor({
   players,
   roleOptions,
   displayName,
+  claimedName,
   stageLabel,
   messages,
   playerMessages,
@@ -2846,6 +2855,7 @@ function PlayerEditor({
   players: Player[];
   roleOptions: RoleDefinition[];
   displayName: string;
+  claimedName?: string;
   stageLabel: string;
   messages: NightMessage[];
   playerMessages: PlayerMessage[];
@@ -3054,6 +3064,10 @@ function PlayerEditor({
         </button>
       </div>
 
+      <label className="player-name-editor">
+        <span>玩家昵称{claimedName !== undefined ? " · 已入座" : ""}</span>
+        <input aria-label={`${formatSeat(player.seat)}昵称`} value={claimedName ?? player.name} readOnly={claimedName !== undefined} maxLength={30} placeholder="输入玩家昵称" onChange={(event) => onUpdate(player.id, { name: event.target.value })} />
+      </label>
       <label className="role-select-field">
         <span>角色身份</span>
         <CompactSelect
@@ -3408,14 +3422,14 @@ function PlayerEditor({
         <button
           className="remove-player-button"
           onClick={() => {
-            if (window.confirm(`移除${formatSeat(player.seat)}？`)) {
+            if (window.confirm(`移除${formatSeat(player.seat)}？后续座位将重新编号。`)) {
               onRemove(player.id);
             }
           }}
           title="移除玩家"
           aria-label={`移除${formatSeat(player.seat)}`}
         >
-          <Trash2 size={16} />
+          <Trash2 size={16} />移除此座位
         </button>
       </div>
     </aside>
@@ -3645,6 +3659,14 @@ function NightPanel({
     body: string;
   }) => Promise<void>;
 }) {
+  const nightListRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = nightListRef.current;
+    const active = list?.querySelector<HTMLElement>(".night-row.active");
+    if (list && active && list.scrollWidth > list.clientWidth) {
+      list.scrollLeft += active.getBoundingClientRect().left - list.getBoundingClientRect().left - 8;
+    }
+  }, [state.nightIndex]);
   const [targetPlayerId, setTargetPlayerId] = useState("");
   const [messageBody, setMessageBody] = useState("");
   const [sendingMode, setSendingMode] = useState<
@@ -6408,15 +6430,14 @@ function NightPanel({
     <div className="night-layout">
       <section className="night-main">
         <section className="night-action-section">
-          <GameStageToolbar state={state} onUpdate={onUpdate} />
           <div className="panel-heading night-action-heading">
             <div>
               <p className="eyebrow">NIGHT ORDER · {getGameStageLabel(state.phase, state.round)}</p>
-              <h2>行动角色列表</h2>
+<h2>夜晚行动 <small className="night-progress">{nightActions.length ? `${state.nightIndex + 1} / ${nightActions.length}` : ""}</small></h2>
             </div>
             <div className="night-nav">
-              <button className="icon-button" onClick={() => onChangeNight(-1)} disabled={!nightActions.length} title="上一个行动"><ChevronLeft size={17} /></button>
-              <button className="icon-button" onClick={() => onChangeNight(1)} disabled={!nightActions.length} title="下一个行动"><ChevronRight size={17} /></button>
+              <button className="icon-button" onClick={() => onChangeNight(-1)} disabled={!nightActions.length} title="上一个行动" aria-label="上一个行动"><ChevronLeft size={17} /></button>
+              <button className="icon-button" onClick={() => onChangeNight(1)} disabled={!nightActions.length} title="下一个行动" aria-label="下一个行动"><ChevronRight size={17} /></button>
             </div>
           </div>
           {poisonedPlayerStatuses.length ? (
@@ -6434,7 +6455,7 @@ function NightPanel({
             </div>
           ) : null}
           {currentAction ? (
-            <div className="night-list">
+            <div className="night-list" ref={nightListRef} aria-label="夜晚行动顺序">
               {nightActions.map((action, index) => {
                 const statusMarks = action.playerId
                   ? nightStatusByPlayerId.get(action.playerId) ?? []
@@ -6455,6 +6476,7 @@ function NightPanel({
                       .join(" ")}
                     key={`${action.id}-${action.playerId ?? "na"}-${index}`}
                     disabled={!action.canAct}
+                    aria-pressed={state.nightIndex === index}
                     onClick={() => onSelectNight(index)}
                   >
                     <span
@@ -7551,7 +7573,7 @@ function NightPanel({
                 value={messageBody}
                 onChange={(event) => setMessageBody(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     void submitMessage();
                   }
@@ -8062,7 +8084,7 @@ function HostMessagesPanel({
                 value={messageBody}
                 onChange={(event) => setMessageBody(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     void submitMessage();
                   }

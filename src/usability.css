@@ -1,0 +1,207 @@
+/* Host workflow and shared controls. Loaded after the existing game panels. */
+:root { --muted: #b2adb3; --dim: #969098; }
+button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+button, input, textarea { border-radius: 6px; }
+.primary-button, .secondary-button, .icon-button { min-height: 40px; }
+.topbar { padding-inline: max(24px, calc((100vw - 1540px) / 2)); }
+.workspace { width: min(1540px, calc(100% - 48px)); padding-top: 24px; }
+.game-overview { margin: 0; padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--line); background: transparent; min-height: 76px; }
+.game-overview h2 { font-size: 25px; }
+.game-overview .eyebrow { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+.game-overview .stage-control { border-radius: 8px; overflow: hidden; grid-template-columns: 42px minmax(110px, auto) auto; min-height: 46px; }
+.game-overview .stage-next { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; background: rgba(141,170,195,.09); font-size: 13px; font-weight: 600; }
+.game-overview .stage-current small { font-size: 10px; }
+.game-overview .stage-current b { font-size: 14px; }
+.tab-bar { margin: 12px 0 20px; }
+.tab { min-height: 48px; padding-inline: 18px; font-size: 14px; }
+.dashboard-grid { grid-template-columns: minmax(0, 1fr) 250px; align-items: start; }
+.dashboard-grid > .main-panel { grid-column: 1; grid-row: 1; min-width: 0; padding: 22px; border-radius: 10px; }
+.dashboard-grid > .side-panel { grid-column: 2; grid-row: 1; padding: 0; border: 0; background: transparent; }
+.players-heading { justify-content: space-between; align-items: center; }
+.players-title h2 { font-size: 18px; margin-bottom: 5px; }
+.players-title > span { color: var(--muted); font-size: 12px; }
+.heading-actions > button { font-size: 13px; }
+.grimoire-workbench { grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+.grimoire-workbench.crowded { grid-template-columns: minmax(0, 1fr) 300px; }
+.table-stage { display: block; padding: 0; }
+.seats-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+.seats-toolbar > span { color: var(--muted); font-size: 12px; }
+.seat-layout-toggle { display: flex; border: 1px solid var(--line); border-radius: 7px; padding: 3px; gap: 3px; }
+.seat-layout-toggle button { width: 32px; height: 30px; display: grid; place-items: center; background: transparent; border: 0; color: var(--muted); }
+.seat-layout-toggle button[aria-pressed="true"] { background: #3c3430; color: var(--gold); }
+.grimoire-workbench.seat-grid .grimoire-table { width: 100%; aspect-ratio: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.grimoire-workbench.seat-grid .grimoire-table::before, .grimoire-workbench.seat-grid .table-center { display: none; }
+.grimoire-workbench.seat-grid .table-seat { position: relative; left: auto !important; top: auto !important; transform: none; width: 100%; height: auto; min-height: 108px; padding: 14px 12px; border-radius: 8px; grid-template-columns: 40px minmax(0,1fr); grid-template-rows: 22px minmax(26px,auto); column-gap: 9px; align-items: center; align-content: start; }
+.grimoire-workbench.seat-grid .table-seat.selected { transform: none; border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); background: #332c26; }
+.grimoire-workbench.seat-grid .table-seat .table-role-icon { width: 40px; height: 40px; grid-row: 1 / 3; }
+.grimoire-workbench.seat-grid .table-seat .role-icon-image { width: 40px; height: 40px; }
+.grimoire-workbench.seat-grid .table-seat .table-player-name { grid-column: 2; grid-row: 1; font-size: 12px; color: var(--muted); }
+.grimoire-workbench.seat-grid .table-seat .table-role-name { grid-column: 2; grid-row: 2; margin: 0; font-size: 13px; line-height: 1.4; flex-wrap: wrap; }
+.grimoire-workbench.seat-grid .table-seat .table-role-name-text { overflow: visible; white-space: normal; word-break: normal; }
+.grimoire-workbench.seat-grid .table-seat .table-seat-number { font-size: 11px; }
+.grimoire-workbench.seat-grid .table-seat .table-card-notes { grid-column: 1 / -1; font-size: 11px; margin-top: 10px; }
+.grimoire-workbench.seat-grid .table-card-note { line-height: 1.5; }
+.grimoire-workbench.seat-grid .table-seat.dead { opacity: .75; }
+.seat-dead-label { position: absolute; right: 7px; top: -8px; background: #393238; color: #eee1e6; border: 1px solid var(--line-light); padding: 2px 6px; border-radius: 4px; font-size: 10px; }
+.player-inspector { min-width: 0; }
+.inspector-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.inspector-toolbar > strong { font-size: 13px; color: var(--muted); }
+.inspector-toolbar > div { display: flex; gap: 5px; }
+.inspector-toolbar .icon-button { width: 32px; min-height: 32px; padding: 0; }
+.player-editor { border-radius: 8px; }
+.player-editor-topline h3 { font-size: 18px; }
+.player-name-editor { display: grid; gap: 7px; margin-top: 16px; font-size: 12px; color: var(--muted); }
+.player-name-editor input { width: 100%; min-height: 42px; border: 1px solid var(--line-light); background: #17171a; color: var(--ink); padding: 9px 11px; font-size: 14px; }
+.player-name-editor input:read-only { color: var(--muted); }
+.player-editor .role-select-field > span, .player-editor .selected-role-summary p, .player-editor .player-notes-heading, .player-editor .player-note-item p, .player-editor .player-note-empty, .player-editor .player-history-empty { font-size: 12px; line-height: 1.6; }
+.player-editor .life-toggle { min-height: 36px; font-size: 12px; padding-inline: 10px; }
+.player-editor .player-note-composer textarea { font-size: 13px; }
+.room-launcher, .host-room-panel { border-radius: 10px; padding: 18px; }
+.room-launcher p, .room-scan-copy, .claim-empty { font-size: 12px; line-height: 1.65; }
+.room-launcher strong { font-size: 15px; }
+.cloud-status { font-size: 11px; }
+.room-create-button, .room-copy-button { min-height: 42px; font-size: 13px; }
+.claimed-row { min-height: 38px; }
+.claimed-row strong, .claimed-row small, .claimed-row button, .room-footer-actions button { font-size: 12px; }
+.claimed-row button { padding: 8px 4px; }
+.compact-select-trigger { min-height: 44px; padding: 8px 11px; border-radius: 6px; }
+.compact-select-copy strong { font-size: 13px; line-height: 1.5; }
+.compact-select-copy small { font-size: 11px; line-height: 1.4; color: var(--muted); }
+.compact-select-popup { margin-top: 5px; padding: 6px; border: 1px solid var(--line-light); border-radius: 7px; background: #151518; }
+.compact-select-options { margin-top: 0; padding: 0; border: 0; background: transparent; max-height: 264px; }
+.compact-select-option { min-height: 44px; border-radius: 4px; }
+.compact-select-search { display: flex; align-items: center; gap: 7px; padding: 0 8px; margin-bottom: 7px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; }
+.compact-select-search input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); font-size: 13px; min-height: 40px; outline-offset: -2px; }
+.compact-select-empty { font-size: 12px; color: var(--muted); margin: 10px 7px; line-height: 1.6; }
+.toast { max-width: min(560px, calc(100vw - 32px)); border-radius: 8px; line-height: 1.6; z-index: 20; }
+/* Setup has one primary action; manual setup remains available. */
+.game-setup { padding: clamp(16px, 3vw, 40px); }
+.setup-kicker { color: var(--gold); font-size: 12px; letter-spacing: .12em; }
+.game-setup h2 { margin: 12px 0; font-size: clamp(22px, 2.3vw, 32px); line-height: 1.4; }
+.setup-intro { color: var(--muted); font-size: 14px; line-height: 1.7; margin: 0 0 30px; }
+.setup-scripts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0; margin: 0; border: 0; }
+.setup-scripts legend { padding: 0 0 12px; font-size: 13px; font-weight: 600; }
+.setup-script { cursor: pointer; min-height: 84px; display: flex; align-items: center; gap: 12px; padding: 15px; border: 1px solid var(--line-light); border-radius: 8px; }
+.setup-script:hover { background: #272527; }
+.setup-script.selected { border-color: var(--gold); background: rgba(213,166,110,.07); }
+.setup-script input { accent-color: var(--gold); width: 17px; height: 17px; margin: 0; flex-shrink: 0; }
+.setup-script strong, .setup-script small { display: block; }
+.setup-script strong { font-size: 15px; }
+.setup-script small { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 5px; }
+.setup-bottom { margin-top: 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.setup-count-group > span { font-size: 13px; font-weight: 600; }
+.setup-count { display: flex; align-items: center; gap: 20px; margin: 10px 0 8px; }
+.setup-count button { width: 42px; height: 42px; display: grid; place-items: center; color: var(--ink); background: var(--panel-raised); border: 1px solid var(--line-light); }
+.setup-count output { min-width: 64px; text-align: center; color: var(--muted); font-size: 13px; }
+.setup-count output strong { font-size: 27px; color: var(--ink); margin-right: 3px; font-variant-numeric: tabular-nums; }
+.setup-count-group > small { color: var(--muted); font-size: 12px; }
+.setup-start { min-height: 48px; padding: 0 24px; font-size: 15px; gap: 16px; }
+.setup-alternatives { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 18px; display: flex; justify-content: space-between; gap: 16px; }
+.setup-alternatives button { border: 0; background: transparent; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; font-size: 12px; }
+.setup-alternatives button:hover { color: var(--gold); }
+.night-skill-heading-title small, .night-player-choice, .night-skill-panel > p, .night-host-only-note { font-size: 12px; line-height: 1.65; }
+.player-hub-nav button { font-size: 13px; }
+.player-message-meta span, .player-message-meta time { font-size: 11px; }
+.player-skill-action-heading p, .player-skill-locked-note, .player-skill-latest { font-size: 13px; line-height: 1.6; }
+@media (min-width: 981px) and (max-width: 1270px) {
+  .dashboard-grid { grid-template-columns: minmax(0,1fr); }
+  .dashboard-grid > .side-panel { grid-column: 1; grid-row: 2; max-width: 480px; width: 100%; }
+  .grimoire-workbench.seat-circle { grid-template-columns: minmax(0,1fr) 300px; }
+}
+@media (max-width: 980px) {
+  .workspace { width: calc(100% - 32px); }
+  .dashboard-grid { grid-template-columns: minmax(0,1fr); }
+  .dashboard-grid > .side-panel { grid-column: 1; grid-row: 2; }
+  .grimoire-workbench, .grimoire-workbench.crowded { grid-template-columns: minmax(0,1fr); }
+  .player-inspector-sheet { width: min(540px, calc(100% - 24px)); max-height: 88dvh; padding: 0 16px 16px; border: 1px solid var(--line-light); border-radius: 14px; background: var(--panel); color: var(--ink); overscroll-behavior: contain; }
+  .player-inspector-sheet::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(3px); }
+  .player-inspector-sheet .inspector-toolbar { position: sticky; top: 0; z-index: 2; padding: 14px 0; margin: 0; background: var(--panel); }
+  .player-inspector-sheet .inspector-toolbar .icon-button { width: 40px; min-height: 40px; }
+  .player-inspector-sheet .player-editor { width: 100%; }
+  .table-stage { margin: 0; }
+}
+@media (max-width: 600px) {
+  .topbar { padding-inline: 14px; gap: 10px; }
+  .top-actions .icon-button { width: 40px; min-height: 40px; }
+  .workspace { width: calc(100% - 24px); padding-top: 16px; padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .game-overview { flex-direction: column; align-items: stretch; padding: 0 0 16px; margin: 0 0 16px; gap: 14px; }
+  .game-overview h2 { font-size: 21px; }
+  .game-overview .stage-control { grid-template-columns: 42px minmax(80px,1fr) auto; min-height: 44px; }
+  .game-overview .stage-next { font-size: 12px; padding-inline: 10px; }
+  .dashboard-grid > .main-panel { padding: 14px; }
+  .players-heading { align-items: stretch; gap: 14px; }
+  .players-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .players-title h2 { margin: 0; font-size: 17px; }
+  .heading-actions:empty { display: none; }
+  .heading-actions { gap: 8px; }
+  .heading-actions > button { min-height: 42px; font-size: 13px; }
+  .seats-toolbar { margin-bottom: 12px; }
+  .seat-layout-toggle { display: none; }
+  .grimoire-workbench:is(.seat-grid, .seat-circle) .grimoire-table { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0; box-shadow: none; background: transparent; }
+  .grimoire-workbench:is(.seat-grid, .seat-circle) .table-seat { min-height: 104px; padding: 12px 8px; grid-template-columns: 34px minmax(0,1fr); column-gap: 7px; border-radius: 7px; }
+  .grimoire-workbench:is(.seat-grid, .seat-circle) .table-seat .table-role-icon, .grimoire-workbench:is(.seat-grid, .seat-circle) .table-seat .role-icon-image { width: 34px; height: 34px; }
+  .grimoire-workbench:is(.seat-grid, .seat-circle) .table-seat .table-role-name { font-size: 13px; flex-wrap: wrap; }
+  .grimoire-workbench:is(.seat-grid, .seat-circle) .table-seat .table-player-name { font-size: 12px; }
+  .grimoire-workbench:is(.seat-grid, .seat-circle) .table-seat .table-seat-number { font-size: 10px; }
+  .grimoire-workbench:is(.seat-grid, .seat-circle) .table-seat .table-card-notes { font-size: 11px; }
+  .player-inspector-sheet { margin: auto 0 0; width: 100%; max-width: none; max-height: 88dvh; border-radius: 16px 16px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .player-name-editor input, .compact-select-search input, .player-note-composer textarea, .player-chat-composer textarea { font-size: 16px; }
+  .game-setup { padding: 12px 2px; }
+  .game-setup h2 { font-size: 23px; }
+  .setup-intro { font-size: 13px; margin-bottom: 22px; }
+  .setup-scripts { gap: 8px; }
+  .setup-script { padding: 12px 9px; gap: 8px; align-items: flex-start; }
+  .setup-script input { margin-top: 2px; width: 15px; height: 15px; }
+  .setup-script strong { font-size: 14px; }
+  .setup-script small { font-size: 11px; }
+  .setup-bottom { align-items: stretch; flex-direction: column; gap: 20px; margin-top: 22px; }
+  .setup-count-group { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .setup-count-group > small { grid-column: 1 / -1; }
+  .setup-count { gap: 12px; margin: 0 0 8px; }
+  .setup-count output { min-width: 48px; }
+  .setup-alternatives { flex-wrap: wrap; gap: 12px; }
+  .setup-alternatives button { min-height: 36px; font-size: 12px; }
+  .mobile-nav { height: calc(66px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+  .mobile-nav-item { font-size: 11px; }
+  .toast { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+/* Action queue beside the active role on desktop, across the top on phones. */
+.night-main { display: grid; grid-template-columns: 300px minmax(0,1fr); gap: 0 24px; border-radius: 10px; }
+.night-action-section { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 20px; max-height: calc(100dvh - 40px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+.night-current-role-section, .night-message-chat { grid-column: 2; min-width: 0; border-radius: 8px; }
+.night-main:not(:has(.night-current-role-section)) .night-action-section { grid-column: 1 / -1; position: static; }
+.night-action-heading { align-items: center; gap: 8px; }
+.night-action-heading h2 { font-size: 18px; }
+.night-action-heading .eyebrow { font-size: 10px; letter-spacing: .04em; }
+.night-progress { color: var(--muted); font-size: 12px; font-weight: 400; }
+.night-action-heading .icon-button { width: 34px; padding: 0; min-height: 36px; }
+.night-row { grid-template-columns: 30px minmax(0,1fr) auto; padding: 12px 6px; }
+.night-row .night-role-team { font-size: 11px; }
+.night-row .on-air { grid-column: 2 / -1; justify-self: start; font-size: 10px; }
+.night-row.active { border-left: 3px solid var(--gold); background: rgba(213,166,110,.09); }
+.night-current-role-heading small, .night-role-interaction { font-size: 12px; line-height: 1.6; }
+.player-name-editor { margin-bottom: 16px; }
+.player-editor .role-ability-panel > p { font-size: 12px; line-height: 1.6; }
+.player-editor .role-ability-panel > small, .player-editor .role-ability-heading > span { font-size: 11px; line-height: 1.6; }
+.player-editor .role-state-options button { min-height: 36px; font-size: 12px; }
+.player-editor .player-notes-heading > span, .player-editor .player-history-heading span { font-size: 12px; }
+.player-editor .player-history-heading small, .player-editor .player-note-meta > span, .player-editor .player-note-meta time { font-size: 11px; line-height: 1.5; }
+.player-editor .player-note-add { min-height: 38px; font-size: 12px; }
+.player-editor .player-note-item textarea { font-size: 13px; }
+.seats-toolbar { width: 100%; }
+@media (max-width: 980px) {
+  .night-main { grid-template-columns: minmax(0,1fr); gap: 0; padding: 14px; }
+  .night-action-section { grid-column: 1; grid-row: auto; position: static; max-height: none; overflow: visible; padding: 0; margin-bottom: 18px; min-width: 0; }
+  .night-current-role-section, .night-message-chat { grid-column: 1; }
+  .night-list { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0; scrollbar-width: thin; scroll-snap-type: x proximity; }
+  .night-row { flex: 0 0 166px; width: 166px; min-height: 80px; border: 1px solid var(--line); border-radius: 7px; grid-template-columns: 30px minmax(0,1fr); gap: 4px 8px; padding: 10px; scroll-snap-align: start; }
+  .night-row.active { border: 1px solid var(--gold); }
+  .night-row .night-role-team { grid-column: 2; }
+  .night-row .on-air { display: none; }
+  .night-role-name { font-size: 13px; }
+  .night-current-role-header { flex-wrap: wrap; }
+  .night-chat-recipient { width: 100%; }
+}
+.player-editor .remove-player-button { width: auto; min-height: 40px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 12px; }
